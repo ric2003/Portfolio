@@ -17,33 +17,38 @@ export const titleMorph = { slug: null as string | null };
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// How long the frozen old page may wait for the new route before the animation is abandoned.
+const ROUTE_TIMEOUT = 600;
+let routeTimer: ReturnType<typeof setTimeout> | undefined;
+
 /** Runs a route change inside a view transition; `navigate` must trigger the change. */
 function transitionTo(navigate: () => void) {
   const root = document.documentElement;
   root.dataset.viewTransition = "";
+  clearTimeout(routeTimer);
   const transition = document.startViewTransition(() => new Promise<void>((resolve) => {
     finishTransition = resolve;
-    // Never leave the page frozen if the navigation stalls.
-    setTimeout(resolve, 1000);
+    // The page is frozen until this resolves. If the route is slow to arrive, drop the animation
+    // and let the new page simply appear rather than animating the old page into itself.
+    routeTimer = setTimeout(() => {
+      if (finishTransition === resolve) finishTransition = null;
+      transition.skipTransition();
+      resolve();
+    }, ROUTE_TIMEOUT);
     navigate();
   }));
-  // Safari can retain finished snapshot animations between navigations.
-  // Restart only the incoming content, preserving the CSS delays and title morph.
+  // Safari can start a transition with the previous one's snapshot animations still attached and
+  // already finished, so content would appear or vanish without animating. Replay those.
   void transition.ready.then(() => {
-    const entrances = new Set([
-      "::view-transition-new(project-intro)",
-      "::view-transition-new(project-media)",
-      "::view-transition-new(project-body)",
-    ]);
     for (const animation of document.getAnimations()) {
       const effect = animation.effect;
       if (effect instanceof KeyframeEffect && effect.target === root &&
-          entrances.has(effect.pseudoElement ?? "")) {
+          effect.pseudoElement?.startsWith("::view-transition") && animation.playState === "finished") {
         animation.currentTime = 0;
         animation.play();
       }
     }
-  }, () => {}); // A skipped transition may reject ready.
+  }, () => {}); // A skipped transition rejects ready.
   transition.finished.finally(() => { delete root.dataset.viewTransition; });
 }
 
@@ -119,12 +124,14 @@ export function ViewTransitionResolver() {
       window.scrollTo({ top: scrollByPath.get(pathname) ?? 0, behavior: "instant" });
     }
     if (!finish) return;
-    // Wait for on-screen images to decode so the new page isn't captured with empty frames.
+    clearTimeout(routeTimer);
+    // Wait briefly for on-screen images to decode so the new page isn't captured with empty frames.
+    // Case study images are preloaded from the project grid, so this normally settles at once.
     const visible = [...document.images].filter((image) => {
       const rect = image.getBoundingClientRect();
       return rect.bottom > 0 && rect.top < innerHeight && rect.width > 0;
     });
-    const timeout = new Promise((resolve) => setTimeout(resolve, 400));
+    const timeout = new Promise((resolve) => setTimeout(resolve, 250));
     void Promise.race([Promise.all(visible.map((image) => image.decode().catch(() => {}))), timeout]).then(finish);
   }, [pathname]);
   return null;

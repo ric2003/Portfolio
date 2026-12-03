@@ -11,7 +11,7 @@ import { SettingsPill } from "@/components/settings-pill";
 import { DockIcon } from "@/components/magicui/dock";
 import { SiteDock } from "@/components/site-dock";
 import { getProjectStudy } from "@/lib/project-studies";
-import { projectOrder, projects, type Project } from "@/lib/projects";
+import { caseStudyImageSizes, projectOrder, projects, type Project } from "@/lib/projects";
 
 const ordered = projectOrder.map((slug) => projects.find((project) => project.slug === slug)!);
 
@@ -79,9 +79,9 @@ export function ProjectCaseStudy({ project }: { project: Project }) {
             </div>
           ) : (
           <div className="vt-project-media relative aspect-[16/10] overflow-hidden rounded-2xl border border-border bg-muted/50 sm:aspect-video">
-            {typeof project.image === "string" ? <Image src={project.image} alt={copy.title} fill priority sizes="(max-width: 1024px) 100vw, 976px" className="object-contain p-4 sm:p-8" /> : <>
-              <Image src={project.image.light} alt={copy.title} fill priority sizes="(max-width: 1024px) 100vw, 976px" className="object-contain p-4 sm:p-8 dark:hidden" />
-              <Image src={project.image.dark} alt={copy.title} fill priority sizes="(max-width: 1024px) 100vw, 976px" className="hidden object-contain p-4 sm:p-8 dark:block" />
+            {typeof project.image === "string" ? <Image src={project.image} alt={copy.title} fill priority sizes={caseStudyImageSizes} className="object-contain p-4 sm:p-8" /> : <>
+              <Image src={project.image.light} alt={copy.title} fill priority sizes={caseStudyImageSizes} className="object-contain p-4 sm:p-8 dark:hidden" />
+              <Image src={project.image.dark} alt={copy.title} fill priority sizes={caseStudyImageSizes} className="hidden object-contain p-4 sm:p-8 dark:block" />
             </>}
           </div>
           )}

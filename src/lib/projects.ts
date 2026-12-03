@@ -9,6 +9,9 @@ export type Project = {
   collaboratorRepository?: boolean;
 };
 
+/** `sizes` of the case study hero image; the project grid preloads the same candidate. */
+export const caseStudyImageSizes = "(max-width: 1024px) 100vw, 976px";
+
 export const projects: Project[] = [
   {
     slug: "racing-game",

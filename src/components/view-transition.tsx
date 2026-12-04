@@ -117,6 +117,9 @@ export function ViewTransitionResolver() {
 
   useEffect(() => {
     renderedPath.current = pathname;
+    // The back link targets a card (/#project-…) so the grid opens at it. Drop the fragment once
+    // it has done that, or a later reload would jump back down to the card.
+    if (location.hash.startsWith("#project-")) history.replaceState(history.state, "", location.pathname + location.search);
     const finish = finishTransition;
     finishTransition = null;
     if (restoringScroll) {

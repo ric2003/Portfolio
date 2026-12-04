@@ -22,20 +22,23 @@ export function ProjectPreview({ src, webm, poster, title, playLabel, pauseLabel
     });
     const pauseWhenHidden = () => { if (document.hidden) video.pause(); };
     const card = video.closest("article");
-    const startOnHover = () => {
+    // Mouse only: a tap also reports as entering the card, and starting the video then
+    // blanks the poster just as the page transition captures the card.
+    const startOnHover = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
       if (!userPaused.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         void video.play().catch(() => setPlaying(false));
       }
     };
-    const pause = () => video.pause();
-    card?.addEventListener("mouseenter", startOnHover);
-    card?.addEventListener("mouseleave", pause);
+    const pause = (event: PointerEvent) => { if (event.pointerType === "mouse") video.pause(); };
+    card?.addEventListener("pointerenter", startOnHover);
+    card?.addEventListener("pointerleave", pause);
     observer.observe(video);
     document.addEventListener("visibilitychange", pauseWhenHidden);
     return () => {
       observer.disconnect();
-      card?.removeEventListener("mouseenter", startOnHover);
-      card?.removeEventListener("mouseleave", pause);
+      card?.removeEventListener("pointerenter", startOnHover);
+      card?.removeEventListener("pointerleave", pause);
       document.removeEventListener("visibilitychange", pauseWhenHidden);
     };
   }, []);

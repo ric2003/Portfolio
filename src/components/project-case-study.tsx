@@ -61,7 +61,9 @@ export function ProjectCaseStudy({ project }: { project: Project }) {
             </div>
           </header>
           {project.preview ? (
-            <div className="vt-project-media overflow-hidden rounded-2xl border border-border bg-muted/50">
+            <div className="vt-project-media relative overflow-hidden rounded-2xl border border-border bg-muted/50">
+              {/* Shown until the video paints its own poster, which Safari does late; the box is sized up front so nothing below shifts. */}
+              <Image src={project.preview.poster} alt="" fill unoptimized priority className="object-contain" />
               <video
                 key={project.preview.webm ?? project.preview.video}
                 poster={project.preview.poster}
@@ -71,7 +73,8 @@ export function ProjectCaseStudy({ project }: { project: Project }) {
                 playsInline
                 preload="metadata"
                 aria-label={copy.title}
-                className="block max-h-[75vh] w-full object-contain"
+                style={{ aspectRatio: project.preview.aspectRatio ?? 16 / 9 }}
+                className="relative block max-h-[75vh] w-full object-contain"
               >
                 {project.preview.webm && <source src={project.preview.webm} type='video/webm; codecs="vp9"' />}
                 {project.preview.video && <source src={project.preview.video} type="video/mp4" />}

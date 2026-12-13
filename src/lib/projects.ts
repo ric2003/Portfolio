@@ -15,7 +15,7 @@ export const caseStudyImageSizes = "(max-width: 1024px) 100vw, 976px";
 export const projects: Project[] = [
   {
     slug: "racing-game",
-    preview: { webm: "/videos/racing-game.webm", poster: "/videos/racing-game.webp", aspectRatio: 16 / 10 },
+    preview: { video: "/videos/racing-game.mp4", webm: "/videos/racing-game.webm", poster: "/videos/racing-game.webp", aspectRatio: 1920 / 804 },
     tech: ["React", "Three.js", "TypeScript", "Node.js", "WebSockets"],
     image: "/videos/racing-game.webp",
     viewProject: "https://play-kart-island.vercel.app/",

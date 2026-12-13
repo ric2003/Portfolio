@@ -1,13 +1,32 @@
 "use client";
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { projectOrder, projects, type Project } from "@/lib/projects";
+import { caseStudyImageSizes, projectOrder, projects, type Project } from "@/lib/projects";
 import { ProjectPreview } from "@/components/project-preview";
 import { RacingDemo } from "@/components/racing-demo";
 import { ExternalLinkButton } from "@/components/external-link-button";
 import { getProjectStudy } from "@/lib/project-studies";
 import { TransitionLink, titleMorph } from "@/components/view-transition";
+
+// Kept referenced so an in-flight preload is never discarded.
+const preloads = new Map<string, HTMLImageElement>();
+
+/** Loads a case study's hero image ahead of the click, so the page transition doesn't wait on it. */
+function preloadCaseStudyImage(project: Project) {
+  if (project.preview) return;
+  const src = typeof project.image === "string"
+    ? project.image
+    : project.image[document.documentElement.classList.contains("dark") ? "dark" : "light"];
+  if (preloads.has(src)) return;
+  const { props } = getImageProps({ src, alt: "", fill: true, sizes: caseStudyImageSizes });
+  const image = document.createElement("img");
+  if (props.sizes) image.sizes = props.sizes;
+  if (props.srcSet) image.srcset = props.srcSet;
+  image.src = props.src;
+  preloads.set(src, image);
+}
 
 function ProjectScreenshot({ project, title, mobile = false }: {
   project: Project;
@@ -32,6 +51,19 @@ function ProjectScreenshot({ project, title, mobile = false }: {
 export function ProjectBento() {
   const { t, i18n } = useTranslation();
   const language = i18n.language.startsWith("pt") ? "pt" : "en";
+
+  // Preload as each card scrolls into view, like Next.js prefetches the route itself.
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const project = projects.find((item) => `project-${item.slug}` === entry.target.id);
+        if (project) preloadCaseStudyImage(project);
+      }
+    });
+    document.querySelectorAll("#projects article").forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section id="projects" className="mb-20 scroll-mt-8">
@@ -58,7 +90,7 @@ export function ProjectBento() {
                   </div>
                 )}
                 <div className="mt-auto flex justify-end pt-4">
-                  <TransitionLink href={`/projects/${slug}`} onClick={(event) => { titleMorph.slug = null; document.querySelectorAll<HTMLElement>("[data-project-title]").forEach((heading) => { heading.style.viewTransitionName = ""; }); const heading = event.currentTarget.closest("article")?.querySelector<HTMLElement>("[data-project-title]"); if (heading) heading.style.viewTransitionName = "project-title"; }} aria-label={`${t("projects.show_details")}: ${title}`} className="project-details text-xs font-medium text-muted-foreground underline-offset-4 after:absolute after:inset-0 after:z-10 focus-visible:outline-none">
+                  <TransitionLink href={`/projects/${slug}`} onPointerEnter={() => preloadCaseStudyImage(project)} onPointerDown={() => preloadCaseStudyImage(project)} onClick={(event) => { titleMorph.slug = null; document.querySelectorAll<HTMLElement>("[data-project-title]").forEach((heading) => { heading.style.viewTransitionName = ""; }); const heading = event.currentTarget.closest("article")?.querySelector<HTMLElement>("[data-project-title]"); if (heading) heading.style.viewTransitionName = "project-title"; }} aria-label={`${t("projects.show_details")}: ${title}`} className="project-details text-xs font-medium text-muted-foreground underline-offset-4 after:absolute after:inset-0 after:z-10 focus-visible:outline-none">
                     <span className="project-details-label">{t("projects.show_details")}</span>
                   </TransitionLink>
                 </div>

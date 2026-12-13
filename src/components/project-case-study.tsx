@@ -11,7 +11,7 @@ import { SettingsPill } from "@/components/settings-pill";
 import { DockIcon } from "@/components/magicui/dock";
 import { SiteDock } from "@/components/site-dock";
 import { getProjectStudy } from "@/lib/project-studies";
-import { projectOrder, projects, type Project } from "@/lib/projects";
+import { caseStudyImageSizes, projectOrder, projects, type Project } from "@/lib/projects";
 
 const ordered = projectOrder.map((slug) => projects.find((project) => project.slug === slug)!);
 
@@ -61,7 +61,9 @@ export function ProjectCaseStudy({ project }: { project: Project }) {
             </div>
           </header>
           {project.preview ? (
-            <div className="vt-project-media overflow-hidden rounded-2xl border border-border bg-muted/50">
+            <div className="vt-project-media relative overflow-hidden rounded-2xl border border-border bg-muted/50">
+              {/* Shown until the video paints its own poster, which Safari does late; the box is sized up front so nothing below shifts. */}
+              <Image src={project.preview.poster} alt="" fill unoptimized priority className="object-contain" />
               <video
                 key={project.preview.webm ?? project.preview.video}
                 poster={project.preview.poster}
@@ -71,7 +73,8 @@ export function ProjectCaseStudy({ project }: { project: Project }) {
                 playsInline
                 preload="metadata"
                 aria-label={copy.title}
-                className="block max-h-[75vh] w-full object-contain"
+                style={{ aspectRatio: project.preview.aspectRatio ?? 16 / 9 }}
+                className="relative block max-h-[75vh] w-full object-contain"
               >
                 {project.preview.webm && <source src={project.preview.webm} type='video/webm; codecs="vp9"' />}
                 {project.preview.video && <source src={project.preview.video} type="video/mp4" />}
@@ -79,9 +82,9 @@ export function ProjectCaseStudy({ project }: { project: Project }) {
             </div>
           ) : (
           <div className="vt-project-media relative aspect-[16/10] overflow-hidden rounded-2xl border border-border bg-muted/50 sm:aspect-video">
-            {typeof project.image === "string" ? <Image src={project.image} alt={copy.title} fill priority sizes="(max-width: 1024px) 100vw, 976px" className="object-contain p-4 sm:p-8" /> : <>
-              <Image src={project.image.light} alt={copy.title} fill priority sizes="(max-width: 1024px) 100vw, 976px" className="object-contain p-4 sm:p-8 dark:hidden" />
-              <Image src={project.image.dark} alt={copy.title} fill priority sizes="(max-width: 1024px) 100vw, 976px" className="hidden object-contain p-4 sm:p-8 dark:block" />
+            {typeof project.image === "string" ? <Image src={project.image} alt={copy.title} fill priority sizes={caseStudyImageSizes} className="object-contain p-4 sm:p-8" /> : <>
+              <Image src={project.image.light} alt={copy.title} fill priority sizes={caseStudyImageSizes} className="object-contain p-4 sm:p-8 dark:hidden" />
+              <Image src={project.image.dark} alt={copy.title} fill priority sizes={caseStudyImageSizes} className="hidden object-contain p-4 sm:p-8 dark:block" />
             </>}
           </div>
           )}
